@@ -1,3 +1,5 @@
+deployed in render: https://hospital-management-system-m12g.onrender.com
+
 # Hospital Management Web Application
 
 A comprehensive full-stack Hospital Management System built with React, Node.js, and MongoDB. The application enables efficient management of patients, appointments, beds, and doctors with role-based access control.
