@@ -1,5 +1,25 @@
 # Render Deployment Guide
 
+## ⚡ Quick Fix for Memory Issues
+
+If you're getting **"Out of memory"** errors:
+
+### Immediate: Upgrade Plan
+- Change from **Free** to **Standard** plan
+- Provides 2GB RAM instead of 0.5GB
+- Rebuild your service
+
+### Or: Use Memory-Optimized Build
+We've updated `render.yaml` with these optimizations:
+```yaml
+NODE_OPTIONS: --max-old-space-size=512
+Build Command: npm ci --only=production && npm cache clean --force
+```
+
+The `.npmrc` file also helps reduce memory usage.
+
+---
+
 ## Option 1: Deploy as Separate Services (Recommended)
 
 ### Backend Deployment
@@ -10,14 +30,15 @@
    - **Name**: `hospital-backend`
    - **Root Directory**: `backend`
    - **Runtime**: Node
-   - **Build Command**: `npm install`
+   - **Plan**: **Standard** (recommended for reliability)
+   - **Build Command**: `npm ci --only=production && npm cache clean --force`
    - **Start Command**: `npm start`
    - **Region**: Choose closest to you
-   - **Plan**: Free or Pay-As-You-Go
 
 5. Add Environment Variables:
    ```
    NODE_ENV = production
+   NODE_OPTIONS = --max-old-space-size=512
    MONGODB_URI = mongodb+srv://username:password@cluster.mongodb.net/hospital-management
    JWT_SECRET = (generate a strong random string)
    PORT = 5000
@@ -31,11 +52,13 @@
 3. Configure:
    - **Name**: `hospital-frontend`
    - **Root Directory**: `frontend`
-   - **Build Command**: `npm install && npm run build`
+   - **Plan**: **Free** (static sites are lightweight)
+   - **Build Command**: `npm ci --only=production && npm run build && npm cache clean --force`
    - **Publish Directory**: `dist`
 
 4. Add Environment Variables:
    ```
+   NODE_OPTIONS = --max-old-space-size=512
    VITE_API_URL = https://hospital-backend.onrender.com/api
    ```
 
@@ -111,17 +134,59 @@ After deployment:
 | Cannot find module | Run npm install in build command |
 | API connection fails | Update VITE_API_URL environment variable |
 | Timeout during build | Increase build timeout or optimize dependencies |
+| Out of memory (8GB+) | Upgrade to Standard plan or use `npm ci --only=production` |
+| Memory errors on free tier | Use NODE_OPTIONS=--max-old-space-size=512 |
+| Build keeps failing | Use build-optimized.sh or deploy to separate services |
 
 ## Free Tier Limitations
 
 - Services spin down after 15 minutes of inactivity
-- Limited to 0.5GB RAM
+- Limited to 0.5GB RAM (causes memory errors during build)
 - Ideal for testing/demo purposes
+
+## Out of Memory During Build
+
+If you see: `Ran out of memory (used over 8GB) while building your code`
+
+### Solution 1: Upgrade to Standard Plan (Recommended)
+- Provides 2GB RAM (much more reliable)
+- Only a few dollars per month
+- Builds complete successfully
+
+### Solution 2: Optimize on Free Tier
+1. **Use `npm ci` instead of `npm install`**
+   ```
+   npm ci --only=production
+   npm cache clean --force
+   ```
+
+2. **Limit Node.js heap size**
+   Add environment variable:
+   ```
+   NODE_OPTIONS = --max-old-space-size=512
+   ```
+
+3. **Install dependencies separately**
+   Don't try to build both services in one step.
+
+4. **Use the optimized render.yaml**
+   We've updated it with memory-optimized settings.
+
+### Solution 3: Use `.npmrc`
+We created `.npmrc` with optimizations:
+- Disables audit (saves memory)
+- Disables funding info
+- Enables legacy peer deps
+
+### Solution 4: Deploy Frontend Only
+- Frontend to **Netlify** (free, unlimited builds)
+- Backend to **Render** (upgraded plan)
 
 ## Upgrade to Production
 
 For production use:
-1. Upgrade to Paid plan
+1. Upgrade Render to Standard or Pro plan (recommended)
 2. Use custom domain
 3. Enable auto-deploy on push
 4. Set up error monitoring/logging
+5. Increase memory allocation if needed
